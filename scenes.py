@@ -1,623 +1,726 @@
 """
 zkVM Explainer Animation Scenes
 
+Based on the design document, this covers 4 scenes:
+1. Simplified Flow: Public Inputs + Program → zkVM → Proof → Verification
+2. Function Abstraction: f(x) = y with pk/vk, prove(), verify()
+3. Fibonacci Example: a_0, a_1 → computation → a_k
+4. Detailed Technical Flow: Compiler → VM → Prover (FRI) → Verifier
+
 Run individual scenes:
-    manimgl scenes.py ProblemScene
-    manimgl scenes.py SolutionScene
-    manimgl scenes.py InsideScene
-    manimgl scenes.py ApplicationsScene
+    manimgl scenes.py SimplifiedFlowScene
+    manimgl scenes.py FunctionAbstractionScene
+    manimgl scenes.py FibonacciExampleScene
+    manimgl scenes.py DetailedFlowScene
 
 Run full animation:
     manimgl scenes.py FullExplainer
-    manimgl -o scenes.py FullExplainer  # render and open
+    manimgl -w scenes.py FullExplainer  # render to file
 """
 from manimlib import *
-from components import (
-    labeled_box, flow_diagram, code_block, trace_table,
-    use_case_card, checkmark, cross_mark, computation_box
-)
+from components import labeled_box, code_block, checkmark
 
 
-class ProblemScene(Scene):
-    """Section 1: The Problem - Why verification matters"""
+class SimplifiedFlowScene(Scene):
+    """Scene 1: Simplified flow - Public Inputs + Program → zkVM → Proof → Verification"""
 
     def construct(self):
         # Title
-        title = Text("The Problem", font_size=48, color=BLUE_C)
-        title.to_edge(UP)
-        self.play(Write(title))
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        subtitle = Text("Simplified flow", font_size=32, color=GREY_A)
+        title_group = VGroup(title, subtitle)
+        title_group.arrange(DOWN, buff=0.3)
+        title_group.to_edge(UP)
+
+        self.play(Write(title), FadeIn(subtitle, shift=UP * 0.2))
         self.wait(0.5)
 
-        # Computation box with input/output
-        comp_box = computation_box("Computation", color=YELLOW_E)
-        comp_box.center()
-        comp_box.shift(UP * 0.5)
+        # Build flow diagram
+        # Left side: Public Inputs and Program stacked
+        public_inputs = labeled_box("Public Inputs", color=BLUE_E, width=2.5, height=0.8)
+        program = labeled_box("Program", color=BLUE_E, width=2.5, height=0.8)
+        left_stack = VGroup(public_inputs, program)
+        left_stack.arrange(DOWN, buff=0.3)
 
-        self.play(
-            FadeIn(comp_box[1]),  # box
-            run_time=1
-        )
-        self.play(
-            ShowCreation(comp_box[0]),  # input arrow + label
-            ShowCreation(comp_box[2]),  # output arrow + label
-            run_time=1
-        )
-        self.wait(1)
+        # Center: zkVM (larger)
+        zkvm = labeled_box("zkVM", color=YELLOW_E, width=2.5, height=1.8)
 
-        # Question
-        question = Text(
-            "How do we TRUST this result?",
-            font_size=36,
-            t2c={"TRUST": RED}
-        )
-        question.next_to(comp_box, DOWN, buff=1)
+        # Right: Proof
+        proof = labeled_box("Proof", color=GREEN_E, width=2, height=1)
 
-        self.play(Write(question))
-        self.wait(1)
+        # Far right: Verification
+        verification = labeled_box("Verification", color=PURPLE_E, width=2.2, height=1)
 
-        # Option 1: Re-run (bad)
-        option1 = Text("Re-run it yourself", font_size=28)
-        option1.next_to(question, DOWN, buff=0.8)
-        option1.shift(LEFT * 2)
-
-        self.play(FadeIn(option1, shift=UP * 0.3))
-        self.wait(0.5)
-
-        # Cross out option 1
-        cross = cross_mark(scale=1.2)
-        cross.move_to(option1)
-        slow_label = Text("(slow, expensive)", font_size=20, color=RED)
-        slow_label.next_to(option1, DOWN, buff=0.2)
-
-        self.play(
-            FadeIn(cross),
-            FadeIn(slow_label),
-        )
-        self.wait(0.5)
-
-        # Option 2: ???
-        option2 = Text("???", font_size=36, color=GREEN_C)
-        option2.next_to(question, DOWN, buff=0.8)
-        option2.shift(RIGHT * 2)
-
-        self.play(FadeIn(option2, shift=UP * 0.3))
-        self.wait(2)
-
-        # Fade out
-        self.play(
-            FadeOut(VGroup(title, comp_box, question, option1, cross, slow_label, option2))
-        )
-
-
-class SolutionScene(Scene):
-    """Section 2: The Solution - zkVM provides verifiable computation"""
-
-    def construct(self):
-        # Title
-        title = Text("The Solution: zkVM", font_size=48, color=GREEN_C)
-        title.to_edge(UP)
-        self.play(Write(title))
-        self.wait(0.5)
-
-        # Flow diagram: Program+Input -> zkVM -> Proof+Output
-        colors = [BLUE_E, YELLOW_E, GREEN_E]
-        labels = ["Program\n+ Input", "zkVM", "Proof\n+ Output"]
-
-        # Build manually for more control
-        box1 = labeled_box(labels[0], color=colors[0], width=2.2, height=1.2)
-        box2 = labeled_box(labels[1], color=colors[1], width=2.5, height=1.5)
-        box3 = labeled_box(labels[2], color=colors[2], width=2.2, height=1.2)
-
-        boxes = VGroup(box1, box2, box3)
-        boxes.arrange(RIGHT, buff=1.5)
-        boxes.center()
+        # Arrange horizontally
+        flow = VGroup(left_stack, zkvm, proof, verification)
+        flow.arrange(RIGHT, buff=1.2)
+        flow.center()
+        flow.shift(DOWN * 0.3)
 
         # Arrows
-        arrow1 = Arrow(box1.get_right(), box2.get_left(), buff=0.1)
-        arrow2 = Arrow(box2.get_right(), box3.get_left(), buff=0.1)
+        arrow1 = Arrow(left_stack.get_right(), zkvm.get_left(), buff=0.1, color=WHITE)
+        arrow2 = Arrow(zkvm.get_right(), proof.get_left(), buff=0.1, color=WHITE)
+        arrow3 = Arrow(proof.get_right(), verification.get_left(), buff=0.1, color=WHITE)
 
         # Animate flow left to right
-        self.play(FadeIn(box1, shift=RIGHT * 0.3))
+        self.play(FadeIn(left_stack, shift=RIGHT * 0.3))
         self.wait(0.3)
         self.play(ShowCreation(arrow1))
-        self.play(FadeIn(box2, shift=RIGHT * 0.3))
+        self.play(FadeIn(zkvm, shift=RIGHT * 0.3))
         self.wait(0.3)
         self.play(ShowCreation(arrow2))
-        self.play(FadeIn(box3, shift=RIGHT * 0.3))
-        self.wait(1)
-
-        # Highlight: proof is small
-        proof_note = Text("Tiny proof!", font_size=24, color=GREEN_C)
-        proof_note.next_to(box3, DOWN, buff=0.3)
-        self.play(FadeIn(proof_note))
+        self.play(FadeIn(proof, shift=RIGHT * 0.3))
+        self.wait(0.3)
+        self.play(ShowCreation(arrow3))
+        self.play(FadeIn(verification, shift=RIGHT * 0.3))
         self.wait(0.5)
 
-        # Verifier
-        verifier = labeled_box("Verifier", color=PURPLE_E, width=1.8, height=1)
-        verifier.next_to(box3, DOWN, buff=1.2)
-
-        verify_arrow = Arrow(box3.get_bottom(), verifier.get_top(), buff=0.1)
-
-        self.play(
-            ShowCreation(verify_arrow),
-            FadeIn(verifier)
-        )
-        self.wait(0.5)
-
-        # Checkmark
-        check = checkmark(scale=1.5)
-        check.next_to(verifier, RIGHT, buff=0.3)
+        # Checkmark on verification
+        check = checkmark(scale=1.2)
+        check.next_to(verification, DOWN, buff=0.3)
         self.play(FadeIn(check, scale=1.5))
 
-        # Key message
-        message = Text(
-            "Verify without re-executing",
-            font_size=32,
-            color=GREEN_C
-        )
-        message.to_edge(DOWN, buff=0.8)
-        self.play(Write(message))
         self.wait(2)
 
         # Fade out
-        self.play(
-            FadeOut(VGroup(
-                title, box1, box2, box3, arrow1, arrow2,
-                proof_note, verifier, verify_arrow, check, message
-            ))
-        )
+        self.play(FadeOut(VGroup(
+            title_group, left_stack, zkvm, proof, verification,
+            arrow1, arrow2, arrow3, check
+        )))
 
 
-class InsideScene(Scene):
-    """Section 3: Inside the zkVM - Execution, trace, proof"""
+class FunctionAbstractionScene(Scene):
+    """Scene 2: Simplification - f(x) = y with pk/vk, prove, verify"""
 
     def construct(self):
         # Title
-        title = Text("Inside the zkVM", font_size=48, color=YELLOW_C)
-        title.to_edge(UP)
-        self.play(Write(title))
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        subtitle = Text("Simplification of the process", font_size=28, color=GREY_A)
+        title_group = VGroup(title, subtitle)
+        title_group.arrange(DOWN, buff=0.3)
+        title_group.to_edge(UP)
+
+        self.play(Write(title), FadeIn(subtitle, shift=UP * 0.2))
         self.wait(0.5)
 
-        # Code block (left side)
-        code_lines = [
-            "x = 5",
-            "y = x * 2",
-            "z = y + 3",
-            "return z",
-        ]
-        code = code_block(code_lines, font_size=28)
-        code.to_edge(LEFT, buff=1)
-        code.shift(DOWN * 0.5)
-
-        self.play(FadeIn(code))
-        self.wait(0.5)
-
-        # Step label
-        step_label = Text("Step 1: Execute", font_size=28, color=YELLOW_C)
-        step_label.next_to(code, UP, buff=0.5)
-        self.play(Write(step_label))
-
-        # Trace table (right side) - build incrementally
-        trace_header = VGroup(
-            Text("Step", font_size=20),
-            Text("x", font_size=20),
-            Text("y", font_size=20),
-            Text("z", font_size=20),
+        # Intro text
+        intro = Text(
+            "We can think of it as proving the correctness of a function f(x) = y",
+            font_size=24,
+            color=GREY_A
         )
-        trace_header.arrange(RIGHT, buff=0.8)
-        trace_header.to_edge(RIGHT, buff=1.5)
-        trace_header.shift(UP * 1.5)
-
-        self.play(FadeIn(trace_header))
-
-        # Get code text lines for highlighting
-        code_texts = code[1]  # The text group inside code_block
-
-        # Execute line by line
-        trace_rows = []
-        row_y_positions = [1.0, 0.5, 0.0, -0.5]
-
-        # Line 1: x = 5
-        highlight1 = SurroundingRectangle(code_texts[0], color=YELLOW, buff=0.1)
-        self.play(ShowCreation(highlight1))
-
-        row1 = VGroup(
-            Text("1", font_size=20),
-            Text("5", font_size=20, color=BLUE_C),
-            Text("-", font_size=20),
-            Text("-", font_size=20),
-        )
-        row1.arrange(RIGHT, buff=0.8)
-        row1.move_to(trace_header.get_center() + DOWN * 0.6)
-        self.play(FadeIn(row1))
-        trace_rows.append(row1)
-        self.wait(0.5)
-
-        # Line 2: y = x * 2
-        highlight2 = SurroundingRectangle(code_texts[1], color=YELLOW, buff=0.1)
-        self.play(
-            ReplacementTransform(highlight1, highlight2)
-        )
-
-        row2 = VGroup(
-            Text("2", font_size=20),
-            Text("5", font_size=20),
-            Text("10", font_size=20, color=BLUE_C),
-            Text("-", font_size=20),
-        )
-        row2.arrange(RIGHT, buff=0.8)
-        row2.move_to(trace_header.get_center() + DOWN * 1.2)
-        self.play(FadeIn(row2))
-        trace_rows.append(row2)
-        self.wait(0.5)
-
-        # Line 3: z = y + 3
-        highlight3 = SurroundingRectangle(code_texts[2], color=YELLOW, buff=0.1)
-        self.play(
-            ReplacementTransform(highlight2, highlight3)
-        )
-
-        row3 = VGroup(
-            Text("3", font_size=20),
-            Text("5", font_size=20),
-            Text("10", font_size=20),
-            Text("13", font_size=20, color=BLUE_C),
-        )
-        row3.arrange(RIGHT, buff=0.8)
-        row3.move_to(trace_header.get_center() + DOWN * 1.8)
-        self.play(FadeIn(row3))
-        trace_rows.append(row3)
-        self.wait(0.5)
-
-        # Line 4: return z
-        highlight4 = SurroundingRectangle(code_texts[3], color=YELLOW, buff=0.1)
-        self.play(
-            ReplacementTransform(highlight3, highlight4)
-        )
-
-        output_text = Text("Output: 13", font_size=24, color=GREEN_C)
-        output_text.next_to(code, DOWN, buff=0.5)
-        self.play(FadeIn(output_text))
-        self.wait(0.5)
-        self.play(FadeOut(highlight4))
-
-        # Step 2: Record trace
-        self.play(
-            step_label.animate.become(
-                Text("Step 2: Record Trace", font_size=28, color=YELLOW_C)
-                .move_to(step_label.get_center())
-            )
-        )
-
-        trace_group = VGroup(trace_header, *trace_rows)
-        trace_rect = SurroundingRectangle(trace_group, color=GREEN_C, buff=0.2)
-        self.play(ShowCreation(trace_rect))
+        intro.next_to(title_group, DOWN, buff=0.5)
+        self.play(FadeIn(intro))
         self.wait(1)
 
-        # Step 3: Generate proof
-        self.play(
-            step_label.animate.become(
-                Text("Step 3: Generate Proof", font_size=28, color=YELLOW_C)
-                .move_to(step_label.get_center())
-            )
-        )
+        # Steps (displayed one by one)
+        steps = [
+            ("1.", "Define the function f", "(Rust Code)"),
+            ("2.", "Compile it to an ELF", ""),
+            ("3.", "Generate the proving key (pk) and verifying key (vk)", ""),
+            ("4.", "Generate the proof π that f(x) = y", "using prove(pk, x, y)"),
+            ("5.", "Verify the proof π", "using verify(vk, x, y, π)"),
+        ]
 
-        # Transform trace into small proof box
-        proof_box = labeled_box("Proof", color=GREEN_E, width=1.5, height=0.8, font_size=20)
-        proof_box.move_to(trace_group.get_center())
+        step_mobjects = []
+        y_start = 1.0
 
-        self.play(
-            FadeOut(trace_rect),
-            ReplacementTransform(VGroup(trace_header, *trace_rows), proof_box),
-            run_time=2
-        )
-        self.wait(0.5)
+        for i, (num, main_text, sub_text) in enumerate(steps):
+            num_mob = Text(num, font_size=28, color=YELLOW_C)
+            main_mob = Text(main_text, font_size=26)
 
-        # Final message
-        message = Text(
-            "Every step recorded, compressed into proof",
-            font_size=28,
-            color=GREEN_C
-        )
-        message.to_edge(DOWN, buff=0.8)
-        self.play(Write(message))
-        self.wait(2)
+            step_line = VGroup(num_mob, main_mob)
+            step_line.arrange(RIGHT, buff=0.3)
 
-        # Fade out
-        self.play(
-            FadeOut(VGroup(title, step_label, code, output_text, proof_box, message))
-        )
+            if sub_text:
+                sub_mob = Text(sub_text, font_size=20, color=GREY_A)
+                sub_mob.next_to(main_mob, RIGHT, buff=0.2)
+                step_line.add(sub_mob)
 
+            step_line.move_to(ORIGIN)
+            step_line.shift(DOWN * (i * 0.7 - 0.5))
+            step_line.to_edge(LEFT, buff=1.5)
 
-class ApplicationsScene(Scene):
-    """Section 4: Why It Matters - Real-world applications"""
+            step_mobjects.append(step_line)
 
-    def construct(self):
-        # Title
-        title = Text("Why It Matters", font_size=48, color=PURPLE_C)
-        title.to_edge(UP)
-        self.play(Write(title))
-        self.wait(0.5)
-
-        # Use case cards
-        card1 = use_case_card(
-            "Scale Blockchains",
-            "Verify 1000 txs with 1 proof",
-            color=BLUE_E
-        )
-        card2 = use_case_card(
-            "Trustless Cloud",
-            "Outsource computation safely",
-            color=GREEN_E
-        )
-        card3 = use_case_card(
-            "Verifiable AI",
-            "Prove model ran correctly",
-            color=PURPLE_E
-        )
-
-        cards = VGroup(card1, card2, card3)
-        cards.arrange(RIGHT, buff=0.5)
-        cards.center()
-
-        # Animate cards one by one
-        for card in cards:
-            self.play(FadeIn(card, shift=UP * 0.3))
+        # Animate steps one by one
+        for step in step_mobjects:
+            self.play(FadeIn(step, shift=RIGHT * 0.3))
             self.wait(0.8)
 
-        self.wait(1)
-
-        # Final tagline
-        tagline = Text(
-            "Prove computation. Trust results.",
-            font_size=36,
-            color=WHITE
-        )
-        tagline.to_edge(DOWN, buff=1)
-        self.play(Write(tagline))
         self.wait(2)
 
         # Fade out
-        self.play(
-            FadeOut(VGroup(title, cards, tagline))
+        all_elements = VGroup(title_group, intro, *step_mobjects)
+        self.play(FadeOut(all_elements))
+
+
+class FibonacciExampleScene(Scene):
+    """Scene 3: Fibonacci example with public inputs a_0, a_1 and result a_k"""
+
+    def construct(self):
+        # Title
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        title.to_edge(UP)
+        self.play(Write(title))
+        self.wait(0.3)
+
+        # Example label
+        example_label = Text("Example:", font_size=32, color=YELLOW_C)
+        example_label.next_to(title, DOWN, buff=0.4)
+        example_label.to_edge(LEFT, buff=1)
+        self.play(FadeIn(example_label))
+
+        # Description
+        description = Text(
+            "Prove that you correctly executed a Fibonacci program\nthat returns a specific value",
+            font_size=24
         )
+        description.next_to(example_label, DOWN, buff=0.3)
+        description.to_edge(LEFT, buff=1)
+        self.play(FadeIn(description))
+        self.wait(1)
+
+        # Public Inputs box with a_0, a_1
+        public_box = Rectangle(width=4, height=2)
+        public_box.set_fill(BLUE_E, opacity=0.6)
+        public_box.set_stroke(BLUE_C, width=2)
+
+        public_title = Text("Public Inputs", font_size=24, color=WHITE)
+        public_title.next_to(public_box, UP, buff=0.1)
+
+        # a_0 and a_1 labels
+        a0_label = VGroup(
+            Text("a", font_size=28),
+            Text("0", font_size=18).shift(DOWN * 0.15 + RIGHT * 0.15)
+        )
+        a0_label.arrange(RIGHT, buff=0.02)
+        a0_desc = Text("First element", font_size=16, color=GREY_A)
+
+        a1_label = VGroup(
+            Text("a", font_size=28),
+            Text("1", font_size=18).shift(DOWN * 0.15 + RIGHT * 0.15)
+        )
+        a1_label.arrange(RIGHT, buff=0.02)
+        a1_desc = Text("Second element", font_size=16, color=GREY_A)
+
+        a0_group = VGroup(a0_label, a0_desc)
+        a0_group.arrange(DOWN, buff=0.15)
+        a1_group = VGroup(a1_label, a1_desc)
+        a1_group.arrange(DOWN, buff=0.15)
+
+        inputs_content = VGroup(a0_group, a1_group)
+        inputs_content.arrange(RIGHT, buff=1)
+        inputs_content.move_to(public_box.get_center())
+
+        public_inputs_full = VGroup(public_box, public_title, inputs_content)
+        public_inputs_full.shift(LEFT * 3 + DOWN * 0.5)
+
+        self.play(FadeIn(public_inputs_full))
+        self.wait(0.5)
+
+        # Computation box (yellow) with formula
+        comp_box = Rectangle(width=3.5, height=2)
+        comp_box.set_fill(YELLOW_E, opacity=0.6)
+        comp_box.set_stroke(YELLOW_C, width=2)
+
+        # Formula: a_{n+2} = a_{n+1} + a_n
+        formula = VGroup(
+            Text("a", font_size=24),
+            Text("n+2", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+            Text(" = ", font_size=24),
+            Text("a", font_size=24),
+            Text("n+1", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+            Text(" + ", font_size=24),
+            Text("a", font_size=24),
+            Text("n", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+        )
+        formula.arrange(RIGHT, buff=0.05)
+        formula.move_to(comp_box.get_center())
+
+        comp_full = VGroup(comp_box, formula)
+        comp_full.next_to(public_inputs_full, RIGHT, buff=1.5)
+
+        # Arrow from inputs to computation
+        arrow1 = Arrow(
+            public_inputs_full.get_right(),
+            comp_full.get_left(),
+            buff=0.1,
+            color=WHITE
+        )
+
+        self.play(ShowCreation(arrow1))
+        self.play(FadeIn(comp_full))
+        self.wait(0.5)
+
+        # Result box with a_k
+        result_box = Rectangle(width=2.5, height=1.5)
+        result_box.set_fill(GREEN_E, opacity=0.6)
+        result_box.set_stroke(GREEN_C, width=2)
+
+        result_title = Text("Result", font_size=20, color=WHITE)
+        result_title.next_to(result_box, UP, buff=0.1)
+
+        ak_label = VGroup(
+            Text("a", font_size=32),
+            Text("k", font_size=20).shift(DOWN * 0.15 + RIGHT * 0.15)
+        )
+        ak_label.arrange(RIGHT, buff=0.02)
+        ak_label.move_to(result_box.get_center())
+
+        result_full = VGroup(result_box, result_title, ak_label)
+        result_full.next_to(comp_full, RIGHT, buff=1.5)
+
+        # Arrow from computation to result
+        arrow2 = Arrow(
+            comp_full.get_right(),
+            result_full.get_left(),
+            buff=0.1,
+            color=WHITE
+        )
+
+        self.play(ShowCreation(arrow2))
+        self.play(FadeIn(result_full))
+        self.wait(2)
+
+        # Fade out
+        self.play(FadeOut(VGroup(
+            title, example_label, description,
+            public_inputs_full, comp_full, result_full,
+            arrow1, arrow2
+        )))
+
+
+class DetailedFlowScene(Scene):
+    """Scene 4: Detailed technical flow - Compiler, VM, Prover (FRI), Verifier"""
+
+    def construct(self):
+        # Title
+        title = Text("How RISC-V zkVMs work", font_size=44, color=WHITE)
+        title.to_edge(UP)
+        self.play(Write(title))
+        self.wait(0.3)
+
+        # Scale everything down to fit
+        scale_factor = 0.85
+
+        # === TOP ROW: Program → Compiler → Machine Code ===
+        program = labeled_box("Program\n(Rust code)", color=BLUE_E, width=2, height=1, font_size=18)
+        compiler = labeled_box("Compiler", color=GREY_D, width=1.8, height=0.8, font_size=18)
+        machine_code = labeled_box("Machine\ncode", color=GREY_D, width=1.8, height=0.8, font_size=18)
+
+        top_row = VGroup(program, compiler, machine_code)
+        top_row.arrange(RIGHT, buff=0.8)
+        top_row.scale(scale_factor)
+
+        arrow_p_c = Arrow(program.get_right(), compiler.get_left(), buff=0.05, stroke_width=2)
+        arrow_c_m = Arrow(compiler.get_right(), machine_code.get_left(), buff=0.05, stroke_width=2)
+
+        top_with_arrows = VGroup(program, arrow_p_c, compiler, arrow_c_m, machine_code)
+        top_with_arrows.to_edge(LEFT, buff=0.5)
+        top_with_arrows.shift(UP * 1.8)
+
+        # Inputs box
+        inputs = labeled_box("Inputs", color=BLUE_E, width=1.5, height=0.7, font_size=18)
+        inputs.scale(scale_factor)
+        inputs.next_to(machine_code, DOWN, buff=0.5)
+        inputs.shift(RIGHT * 0.5)
+
+        self.play(FadeIn(program))
+        self.play(ShowCreation(arrow_p_c), FadeIn(compiler))
+        self.play(ShowCreation(arrow_c_m), FadeIn(machine_code))
+        self.play(FadeIn(inputs))
+
+        # === VM Box ===
+        vm = labeled_box("VM\n(Computes trace)", color=YELLOW_E, width=2.2, height=1, font_size=16)
+        vm.scale(scale_factor)
+        vm.next_to(machine_code, RIGHT, buff=1)
+        vm.shift(DOWN * 0.3)
+
+        arrow_m_vm = Arrow(machine_code.get_right(), vm.get_left(), buff=0.05, stroke_width=2)
+        arrow_i_vm = Arrow(inputs.get_right(), vm.get_left() + DOWN * 0.2, buff=0.05, stroke_width=2)
+
+        self.play(ShowCreation(arrow_m_vm), ShowCreation(arrow_i_vm), FadeIn(vm))
+
+        # === PROVER SECTION ===
+        prover_title = Text("Prover", font_size=20, color=YELLOW_C)
+
+        # Prover pipeline
+        interp = labeled_box("Interpolation", color=YELLOW_E, width=1.8, height=0.6, font_size=14)
+        ext = labeled_box("Extension", color=YELLOW_E, width=1.5, height=0.6, font_size=14)
+        lde = labeled_box("LDE", color=YELLOW_E, width=1.2, height=0.6, font_size=14)
+
+        prover_row1 = VGroup(interp, ext, lde)
+        prover_row1.arrange(RIGHT, buff=0.4)
+
+        poly_const = labeled_box("Polynomial\nConstraints", color=YELLOW_E, width=1.8, height=0.7, font_size=12)
+        cp = labeled_box("CP", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        lde2 = labeled_box("LDE", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        cp2 = labeled_box("CP", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        fri = labeled_box("FRI", color=GREEN_E, width=1.2, height=0.6, font_size=14)
+
+        prover_row2 = VGroup(poly_const, cp, lde2, cp2, fri)
+        prover_row2.arrange(RIGHT, buff=0.3)
+
+        prover_content = VGroup(prover_row1, prover_row2)
+        prover_content.arrange(DOWN, buff=0.4)
+        prover_content.scale(scale_factor * 0.9)
+
+        # Prover box outline
+        prover_box = SurroundingRectangle(prover_content, buff=0.2, color=YELLOW_C, stroke_width=2)
+        prover_title.next_to(prover_box, UP, buff=0.1)
+
+        prover_group = VGroup(prover_box, prover_title, prover_content)
+        prover_group.next_to(vm, DOWN, buff=0.8)
+        prover_group.shift(RIGHT * 1)
+
+        arrow_vm_prover = Arrow(vm.get_bottom(), prover_box.get_top(), buff=0.05, stroke_width=2)
+
+        self.play(ShowCreation(arrow_vm_prover))
+        self.play(
+            FadeIn(prover_box),
+            FadeIn(prover_title),
+            FadeIn(prover_content)
+        )
+
+        # === VERIFIER SECTION ===
+        verifier_title = Text("Verifier", font_size=20, color=PURPLE_C)
+
+        # Verifier steps
+        recv_commit = Text("Receive commitments", font_size=12)
+        query = Text("Query", font_size=12)
+        recv_elem = Text("Receive elements\n& auth. paths", font_size=11)
+        check_auth = Text("Check with\nauthentication path", font_size=11)
+        compute_ver = Text("Compute\nverification", font_size=11)
+
+        verifier_steps = VGroup(recv_commit, query, recv_elem, check_auth, compute_ver)
+        verifier_steps.arrange(DOWN, buff=0.25, aligned_edge=LEFT)
+        verifier_steps.scale(scale_factor)
+
+        verifier_box = SurroundingRectangle(verifier_steps, buff=0.2, color=PURPLE_C, stroke_width=2)
+        verifier_title.next_to(verifier_box, UP, buff=0.1)
+
+        verifier_group = VGroup(verifier_box, verifier_title, verifier_steps)
+        verifier_group.next_to(prover_group, RIGHT, buff=1.5)
+
+        # Arrow from FRI to Verifier
+        arrow_fri_ver = Arrow(
+            prover_box.get_right(),
+            verifier_box.get_left(),
+            buff=0.1,
+            stroke_width=2
+        )
+
+        self.play(ShowCreation(arrow_fri_ver))
+        self.play(
+            FadeIn(verifier_box),
+            FadeIn(verifier_title),
+            FadeIn(verifier_steps)
+        )
+
+        # Proof length note
+        proof_note = VGroup(
+            Text("Proof length:", font_size=16),
+            Text("O(polylog(n))", font_size=18, color=GREEN_C)
+        )
+        proof_note.arrange(RIGHT, buff=0.2)
+        proof_note.to_edge(DOWN, buff=0.5)
+
+        n_note = Text("n: Elements in the trace", font_size=14, color=GREY_A)
+        n_note.next_to(proof_note, DOWN, buff=0.15)
+
+        self.play(FadeIn(proof_note), FadeIn(n_note))
+
+        # Checkmark
+        check = checkmark(scale=1.0)
+        check.next_to(verifier_box, RIGHT, buff=0.3)
+        self.play(FadeIn(check, scale=1.5))
+
+        self.wait(3)
+
+        # Fade out
+        self.play(FadeOut(VGroup(
+            title,
+            program, arrow_p_c, compiler, arrow_c_m, machine_code,
+            inputs, arrow_m_vm, arrow_i_vm, vm,
+            arrow_vm_prover, prover_group,
+            arrow_fri_ver, verifier_group,
+            proof_note, n_note, check
+        )))
 
 
 class FullExplainer(Scene):
-    """Complete zkVM explainer - all sections combined"""
+    """Complete zkVM explainer - all 4 scenes combined"""
 
     def construct(self):
-        # Section 1: The Problem
-        self.play_problem_section()
+        # Scene 1: Simplified Flow
+        self.play_simplified_flow()
 
-        # Section 2: The Solution
-        self.play_solution_section()
+        # Scene 2: Function Abstraction
+        self.play_function_abstraction()
 
-        # Section 3: Inside the zkVM
-        self.play_inside_section()
+        # Scene 3: Fibonacci Example
+        self.play_fibonacci_example()
 
-        # Section 4: Applications
-        self.play_applications_section()
+        # Scene 4: Detailed Technical Flow
+        self.play_detailed_flow()
 
-    def play_problem_section(self):
-        """Section 1: The Problem"""
-        title = Text("The Problem", font_size=48, color=BLUE_C)
-        title.to_edge(UP)
-        self.play(Write(title))
-        self.wait(0.5)
+    def play_simplified_flow(self):
+        """Scene 1"""
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        subtitle = Text("Simplified flow", font_size=32, color=GREY_A)
+        title_group = VGroup(title, subtitle)
+        title_group.arrange(DOWN, buff=0.3)
+        title_group.to_edge(UP)
+        self.play(Write(title), FadeIn(subtitle, shift=UP * 0.2))
 
-        comp_box = computation_box("Computation", color=YELLOW_E)
-        comp_box.center()
-        comp_box.shift(UP * 0.5)
+        public_inputs = labeled_box("Public Inputs", color=BLUE_E, width=2.5, height=0.8)
+        program = labeled_box("Program", color=BLUE_E, width=2.5, height=0.8)
+        left_stack = VGroup(public_inputs, program)
+        left_stack.arrange(DOWN, buff=0.3)
 
-        self.play(FadeIn(comp_box[1]))
-        self.play(
-            ShowCreation(comp_box[0]),
-            ShowCreation(comp_box[2]),
-        )
-        self.wait(0.5)
+        zkvm = labeled_box("zkVM", color=YELLOW_E, width=2.5, height=1.8)
+        proof = labeled_box("Proof", color=GREEN_E, width=2, height=1)
+        verification = labeled_box("Verification", color=PURPLE_E, width=2.2, height=1)
 
-        question = Text(
-            "How do we TRUST this result?",
-            font_size=36,
-            t2c={"TRUST": RED}
-        )
-        question.next_to(comp_box, DOWN, buff=1)
-        self.play(Write(question))
-        self.wait(0.5)
+        flow = VGroup(left_stack, zkvm, proof, verification)
+        flow.arrange(RIGHT, buff=1.2)
+        flow.center().shift(DOWN * 0.3)
 
-        option1 = Text("Re-run it yourself", font_size=28)
-        option1.next_to(question, DOWN, buff=0.8)
-        option1.shift(LEFT * 2)
-        self.play(FadeIn(option1, shift=UP * 0.3))
+        arrow1 = Arrow(left_stack.get_right(), zkvm.get_left(), buff=0.1, color=WHITE)
+        arrow2 = Arrow(zkvm.get_right(), proof.get_left(), buff=0.1, color=WHITE)
+        arrow3 = Arrow(proof.get_right(), verification.get_left(), buff=0.1, color=WHITE)
 
-        cross = cross_mark(scale=1.2)
-        cross.move_to(option1)
-        slow_label = Text("(slow, expensive)", font_size=20, color=RED)
-        slow_label.next_to(option1, DOWN, buff=0.2)
-        self.play(FadeIn(cross), FadeIn(slow_label))
+        self.play(FadeIn(left_stack, shift=RIGHT * 0.3))
+        self.play(ShowCreation(arrow1), FadeIn(zkvm, shift=RIGHT * 0.3))
+        self.play(ShowCreation(arrow2), FadeIn(proof, shift=RIGHT * 0.3))
+        self.play(ShowCreation(arrow3), FadeIn(verification, shift=RIGHT * 0.3))
 
-        option2 = Text("???", font_size=36, color=GREEN_C)
-        option2.next_to(question, DOWN, buff=0.8)
-        option2.shift(RIGHT * 2)
-        self.play(FadeIn(option2, shift=UP * 0.3))
-        self.wait(1)
-
-        self.play(
-            FadeOut(VGroup(title, comp_box, question, option1, cross, slow_label, option2))
-        )
-
-    def play_solution_section(self):
-        """Section 2: The Solution"""
-        title = Text("The Solution: zkVM", font_size=48, color=GREEN_C)
-        title.to_edge(UP)
-        self.play(Write(title))
-
-        colors = [BLUE_E, YELLOW_E, GREEN_E]
-        labels = ["Program\n+ Input", "zkVM", "Proof\n+ Output"]
-
-        box1 = labeled_box(labels[0], color=colors[0], width=2.2, height=1.2)
-        box2 = labeled_box(labels[1], color=colors[1], width=2.5, height=1.5)
-        box3 = labeled_box(labels[2], color=colors[2], width=2.2, height=1.2)
-
-        boxes = VGroup(box1, box2, box3)
-        boxes.arrange(RIGHT, buff=1.5)
-        boxes.center()
-
-        arrow1 = Arrow(box1.get_right(), box2.get_left(), buff=0.1)
-        arrow2 = Arrow(box2.get_right(), box3.get_left(), buff=0.1)
-
-        self.play(FadeIn(box1, shift=RIGHT * 0.3))
-        self.play(ShowCreation(arrow1))
-        self.play(FadeIn(box2, shift=RIGHT * 0.3))
-        self.play(ShowCreation(arrow2))
-        self.play(FadeIn(box3, shift=RIGHT * 0.3))
-
-        proof_note = Text("Tiny proof!", font_size=24, color=GREEN_C)
-        proof_note.next_to(box3, DOWN, buff=0.3)
-        self.play(FadeIn(proof_note))
-
-        verifier = labeled_box("Verifier", color=PURPLE_E, width=1.8, height=1)
-        verifier.next_to(box3, DOWN, buff=1.2)
-        verify_arrow = Arrow(box3.get_bottom(), verifier.get_top(), buff=0.1)
-
-        self.play(ShowCreation(verify_arrow), FadeIn(verifier))
-
-        check = checkmark(scale=1.5)
-        check.next_to(verifier, RIGHT, buff=0.3)
+        check = checkmark(scale=1.2)
+        check.next_to(verification, DOWN, buff=0.3)
         self.play(FadeIn(check, scale=1.5))
+        self.wait(1.5)
 
-        message = Text("Verify without re-executing", font_size=32, color=GREEN_C)
-        message.to_edge(DOWN, buff=0.8)
-        self.play(Write(message))
-        self.wait(1)
+        self.play(FadeOut(VGroup(
+            title_group, left_stack, zkvm, proof, verification,
+            arrow1, arrow2, arrow3, check
+        )))
 
-        self.play(
-            FadeOut(VGroup(
-                title, box1, box2, box3, arrow1, arrow2,
-                proof_note, verifier, verify_arrow, check, message
-            ))
+    def play_function_abstraction(self):
+        """Scene 2"""
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        subtitle = Text("Simplification of the process", font_size=28, color=GREY_A)
+        title_group = VGroup(title, subtitle)
+        title_group.arrange(DOWN, buff=0.3)
+        title_group.to_edge(UP)
+        self.play(Write(title), FadeIn(subtitle, shift=UP * 0.2))
+
+        intro = Text(
+            "We can think of it as proving the correctness of a function f(x) = y",
+            font_size=24, color=GREY_A
         )
+        intro.next_to(title_group, DOWN, buff=0.5)
+        self.play(FadeIn(intro))
 
-    def play_inside_section(self):
-        """Section 3: Inside the zkVM"""
-        title = Text("Inside the zkVM", font_size=48, color=YELLOW_C)
-        title.to_edge(UP)
-        self.play(Write(title))
+        steps = [
+            ("1.", "Define the function f", "(Rust Code)"),
+            ("2.", "Compile it to an ELF", ""),
+            ("3.", "Generate the proving key (pk) and verifying key (vk)", ""),
+            ("4.", "Generate the proof π that f(x) = y", "using prove(pk, x, y)"),
+            ("5.", "Verify the proof π", "using verify(vk, x, y, π)"),
+        ]
 
-        code_lines = ["x = 5", "y = x * 2", "z = y + 3", "return z"]
-        code = code_block(code_lines, font_size=28)
-        code.to_edge(LEFT, buff=1)
-        code.shift(DOWN * 0.5)
-        self.play(FadeIn(code))
-
-        step_label = Text("Step 1: Execute", font_size=28, color=YELLOW_C)
-        step_label.next_to(code, UP, buff=0.5)
-        self.play(Write(step_label))
-
-        trace_header = VGroup(
-            Text("Step", font_size=20),
-            Text("x", font_size=20),
-            Text("y", font_size=20),
-            Text("z", font_size=20),
-        )
-        trace_header.arrange(RIGHT, buff=0.8)
-        trace_header.to_edge(RIGHT, buff=1.5)
-        trace_header.shift(UP * 1.5)
-        self.play(FadeIn(trace_header))
-
-        code_texts = code[1]
-        trace_rows = []
-
-        # Line 1
-        h1 = SurroundingRectangle(code_texts[0], color=YELLOW, buff=0.1)
-        self.play(ShowCreation(h1))
-        row1 = VGroup(Text("1", font_size=20), Text("5", font_size=20, color=BLUE_C),
-                      Text("-", font_size=20), Text("-", font_size=20))
-        row1.arrange(RIGHT, buff=0.8)
-        row1.move_to(trace_header.get_center() + DOWN * 0.6)
-        self.play(FadeIn(row1))
-        trace_rows.append(row1)
-
-        # Line 2
-        h2 = SurroundingRectangle(code_texts[1], color=YELLOW, buff=0.1)
-        self.play(ReplacementTransform(h1, h2))
-        row2 = VGroup(Text("2", font_size=20), Text("5", font_size=20),
-                      Text("10", font_size=20, color=BLUE_C), Text("-", font_size=20))
-        row2.arrange(RIGHT, buff=0.8)
-        row2.move_to(trace_header.get_center() + DOWN * 1.2)
-        self.play(FadeIn(row2))
-        trace_rows.append(row2)
-
-        # Line 3
-        h3 = SurroundingRectangle(code_texts[2], color=YELLOW, buff=0.1)
-        self.play(ReplacementTransform(h2, h3))
-        row3 = VGroup(Text("3", font_size=20), Text("5", font_size=20),
-                      Text("10", font_size=20), Text("13", font_size=20, color=BLUE_C))
-        row3.arrange(RIGHT, buff=0.8)
-        row3.move_to(trace_header.get_center() + DOWN * 1.8)
-        self.play(FadeIn(row3))
-        trace_rows.append(row3)
-
-        # Line 4
-        h4 = SurroundingRectangle(code_texts[3], color=YELLOW, buff=0.1)
-        self.play(ReplacementTransform(h3, h4))
-        output_text = Text("Output: 13", font_size=24, color=GREEN_C)
-        output_text.next_to(code, DOWN, buff=0.5)
-        self.play(FadeIn(output_text))
-        self.play(FadeOut(h4))
-
-        # Step 2
-        new_label = Text("Step 2: Record Trace", font_size=28, color=YELLOW_C)
-        new_label.move_to(step_label.get_center())
-        self.play(step_label.animate.become(new_label))
-
-        trace_group = VGroup(trace_header, *trace_rows)
-        trace_rect = SurroundingRectangle(trace_group, color=GREEN_C, buff=0.2)
-        self.play(ShowCreation(trace_rect))
-        self.wait(0.5)
-
-        # Step 3
-        new_label2 = Text("Step 3: Generate Proof", font_size=28, color=YELLOW_C)
-        new_label2.move_to(step_label.get_center())
-        self.play(step_label.animate.become(new_label2))
-
-        proof_box = labeled_box("Proof", color=GREEN_E, width=1.5, height=0.8, font_size=20)
-        proof_box.move_to(trace_group.get_center())
-        self.play(
-            FadeOut(trace_rect),
-            ReplacementTransform(VGroup(trace_header, *trace_rows), proof_box),
-            run_time=1.5
-        )
-
-        message = Text("Every step recorded, compressed into proof", font_size=28, color=GREEN_C)
-        message.to_edge(DOWN, buff=0.8)
-        self.play(Write(message))
-        self.wait(1)
-
-        self.play(FadeOut(VGroup(title, step_label, code, output_text, proof_box, message)))
-
-    def play_applications_section(self):
-        """Section 4: Applications"""
-        title = Text("Why It Matters", font_size=48, color=PURPLE_C)
-        title.to_edge(UP)
-        self.play(Write(title))
-
-        card1 = use_case_card("Scale Blockchains", "Verify 1000 txs with 1 proof", color=BLUE_E)
-        card2 = use_case_card("Trustless Cloud", "Outsource computation safely", color=GREEN_E)
-        card3 = use_case_card("Verifiable AI", "Prove model ran correctly", color=PURPLE_E)
-
-        cards = VGroup(card1, card2, card3)
-        cards.arrange(RIGHT, buff=0.5)
-        cards.center()
-
-        for card in cards:
-            self.play(FadeIn(card, shift=UP * 0.3))
+        step_mobjects = []
+        for i, (num, main_text, sub_text) in enumerate(steps):
+            num_mob = Text(num, font_size=28, color=YELLOW_C)
+            main_mob = Text(main_text, font_size=26)
+            step_line = VGroup(num_mob, main_mob)
+            step_line.arrange(RIGHT, buff=0.3)
+            if sub_text:
+                sub_mob = Text(sub_text, font_size=20, color=GREY_A)
+                sub_mob.next_to(main_mob, RIGHT, buff=0.2)
+                step_line.add(sub_mob)
+            step_line.move_to(ORIGIN).shift(DOWN * (i * 0.7 - 0.5))
+            step_line.to_edge(LEFT, buff=1.5)
+            step_mobjects.append(step_line)
+            self.play(FadeIn(step_line, shift=RIGHT * 0.3))
             self.wait(0.5)
 
-        tagline = Text("Prove computation. Trust results.", font_size=36, color=WHITE)
-        tagline.to_edge(DOWN, buff=1)
-        self.play(Write(tagline))
+        self.wait(1)
+        self.play(FadeOut(VGroup(title_group, intro, *step_mobjects)))
+
+    def play_fibonacci_example(self):
+        """Scene 3"""
+        title = Text("How RISC-V zkVMs work", font_size=48, color=WHITE)
+        title.to_edge(UP)
+        self.play(Write(title))
+
+        example_label = Text("Example:", font_size=32, color=YELLOW_C)
+        example_label.next_to(title, DOWN, buff=0.4).to_edge(LEFT, buff=1)
+        self.play(FadeIn(example_label))
+
+        description = Text(
+            "Prove that you correctly executed a Fibonacci program\nthat returns a specific value",
+            font_size=24
+        )
+        description.next_to(example_label, DOWN, buff=0.3).to_edge(LEFT, buff=1)
+        self.play(FadeIn(description))
+
+        # Public inputs
+        public_box = Rectangle(width=4, height=2)
+        public_box.set_fill(BLUE_E, opacity=0.6)
+        public_box.set_stroke(BLUE_C, width=2)
+        public_title = Text("Public Inputs", font_size=24, color=WHITE)
+        public_title.next_to(public_box, UP, buff=0.1)
+
+        a0_label = VGroup(Text("a", font_size=28), Text("0", font_size=18).shift(DOWN * 0.15 + RIGHT * 0.15))
+        a0_label.arrange(RIGHT, buff=0.02)
+        a0_desc = Text("First element", font_size=16, color=GREY_A)
+        a0_group = VGroup(a0_label, a0_desc).arrange(DOWN, buff=0.15)
+
+        a1_label = VGroup(Text("a", font_size=28), Text("1", font_size=18).shift(DOWN * 0.15 + RIGHT * 0.15))
+        a1_label.arrange(RIGHT, buff=0.02)
+        a1_desc = Text("Second element", font_size=16, color=GREY_A)
+        a1_group = VGroup(a1_label, a1_desc).arrange(DOWN, buff=0.15)
+
+        inputs_content = VGroup(a0_group, a1_group).arrange(RIGHT, buff=1)
+        inputs_content.move_to(public_box.get_center())
+
+        public_inputs_full = VGroup(public_box, public_title, inputs_content)
+        public_inputs_full.shift(LEFT * 3 + DOWN * 0.5)
+        self.play(FadeIn(public_inputs_full))
+
+        # Computation
+        comp_box = Rectangle(width=3.5, height=2)
+        comp_box.set_fill(YELLOW_E, opacity=0.6)
+        comp_box.set_stroke(YELLOW_C, width=2)
+        formula = VGroup(
+            Text("a", font_size=24), Text("n+2", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+            Text(" = ", font_size=24),
+            Text("a", font_size=24), Text("n+1", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+            Text(" + ", font_size=24),
+            Text("a", font_size=24), Text("n", font_size=14).shift(DOWN * 0.12 + RIGHT * 0.1),
+        ).arrange(RIGHT, buff=0.05)
+        formula.move_to(comp_box.get_center())
+        comp_full = VGroup(comp_box, formula)
+        comp_full.next_to(public_inputs_full, RIGHT, buff=1.5)
+
+        arrow1 = Arrow(public_inputs_full.get_right(), comp_full.get_left(), buff=0.1, color=WHITE)
+        self.play(ShowCreation(arrow1), FadeIn(comp_full))
+
+        # Result
+        result_box = Rectangle(width=2.5, height=1.5)
+        result_box.set_fill(GREEN_E, opacity=0.6)
+        result_box.set_stroke(GREEN_C, width=2)
+        result_title = Text("Result", font_size=20, color=WHITE)
+        result_title.next_to(result_box, UP, buff=0.1)
+        ak_label = VGroup(Text("a", font_size=32), Text("k", font_size=20).shift(DOWN * 0.15 + RIGHT * 0.15))
+        ak_label.arrange(RIGHT, buff=0.02).move_to(result_box.get_center())
+        result_full = VGroup(result_box, result_title, ak_label)
+        result_full.next_to(comp_full, RIGHT, buff=1.5)
+
+        arrow2 = Arrow(comp_full.get_right(), result_full.get_left(), buff=0.1, color=WHITE)
+        self.play(ShowCreation(arrow2), FadeIn(result_full))
+        self.wait(1.5)
+
+        self.play(FadeOut(VGroup(
+            title, example_label, description,
+            public_inputs_full, comp_full, result_full, arrow1, arrow2
+        )))
+
+    def play_detailed_flow(self):
+        """Scene 4"""
+        title = Text("How RISC-V zkVMs work", font_size=44, color=WHITE)
+        title.to_edge(UP)
+        self.play(Write(title))
+
+        scale_factor = 0.85
+
+        # Top row
+        program = labeled_box("Program\n(Rust code)", color=BLUE_E, width=2, height=1, font_size=18)
+        compiler = labeled_box("Compiler", color=GREY_D, width=1.8, height=0.8, font_size=18)
+        machine_code = labeled_box("Machine\ncode", color=GREY_D, width=1.8, height=0.8, font_size=18)
+        top_row = VGroup(program, compiler, machine_code).arrange(RIGHT, buff=0.8).scale(scale_factor)
+
+        arrow_p_c = Arrow(program.get_right(), compiler.get_left(), buff=0.05, stroke_width=2)
+        arrow_c_m = Arrow(compiler.get_right(), machine_code.get_left(), buff=0.05, stroke_width=2)
+
+        top_with_arrows = VGroup(program, arrow_p_c, compiler, arrow_c_m, machine_code)
+        top_with_arrows.to_edge(LEFT, buff=0.5).shift(UP * 1.8)
+
+        inputs = labeled_box("Inputs", color=BLUE_E, width=1.5, height=0.7, font_size=18)
+        inputs.scale(scale_factor).next_to(machine_code, DOWN, buff=0.5).shift(RIGHT * 0.5)
+
+        self.play(FadeIn(program), ShowCreation(arrow_p_c), FadeIn(compiler))
+        self.play(ShowCreation(arrow_c_m), FadeIn(machine_code), FadeIn(inputs))
+
+        # VM
+        vm = labeled_box("VM\n(Computes trace)", color=YELLOW_E, width=2.2, height=1, font_size=16)
+        vm.scale(scale_factor).next_to(machine_code, RIGHT, buff=1).shift(DOWN * 0.3)
+
+        arrow_m_vm = Arrow(machine_code.get_right(), vm.get_left(), buff=0.05, stroke_width=2)
+        arrow_i_vm = Arrow(inputs.get_right(), vm.get_left() + DOWN * 0.2, buff=0.05, stroke_width=2)
+        self.play(ShowCreation(arrow_m_vm), ShowCreation(arrow_i_vm), FadeIn(vm))
+
+        # Prover
+        prover_title = Text("Prover", font_size=20, color=YELLOW_C)
+        interp = labeled_box("Interpolation", color=YELLOW_E, width=1.8, height=0.6, font_size=14)
+        ext = labeled_box("Extension", color=YELLOW_E, width=1.5, height=0.6, font_size=14)
+        lde = labeled_box("LDE", color=YELLOW_E, width=1.2, height=0.6, font_size=14)
+        prover_row1 = VGroup(interp, ext, lde).arrange(RIGHT, buff=0.4)
+
+        poly_const = labeled_box("Polynomial\nConstraints", color=YELLOW_E, width=1.8, height=0.7, font_size=12)
+        cp = labeled_box("CP", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        lde2 = labeled_box("LDE", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        cp2 = labeled_box("CP", color=YELLOW_E, width=1, height=0.6, font_size=14)
+        fri = labeled_box("FRI", color=GREEN_E, width=1.2, height=0.6, font_size=14)
+        prover_row2 = VGroup(poly_const, cp, lde2, cp2, fri).arrange(RIGHT, buff=0.3)
+
+        prover_content = VGroup(prover_row1, prover_row2).arrange(DOWN, buff=0.4).scale(scale_factor * 0.9)
+        prover_box = SurroundingRectangle(prover_content, buff=0.2, color=YELLOW_C, stroke_width=2)
+        prover_title.next_to(prover_box, UP, buff=0.1)
+        prover_group = VGroup(prover_box, prover_title, prover_content)
+        prover_group.next_to(vm, DOWN, buff=0.8).shift(RIGHT * 1)
+
+        arrow_vm_prover = Arrow(vm.get_bottom(), prover_box.get_top(), buff=0.05, stroke_width=2)
+        self.play(ShowCreation(arrow_vm_prover), FadeIn(prover_group))
+
+        # Verifier
+        verifier_title = Text("Verifier", font_size=20, color=PURPLE_C)
+        recv_commit = Text("Receive commitments", font_size=12)
+        query = Text("Query", font_size=12)
+        recv_elem = Text("Receive elements\n& auth. paths", font_size=11)
+        check_auth = Text("Check with\nauthentication path", font_size=11)
+        compute_ver = Text("Compute\nverification", font_size=11)
+
+        verifier_steps = VGroup(recv_commit, query, recv_elem, check_auth, compute_ver)
+        verifier_steps.arrange(DOWN, buff=0.25, aligned_edge=LEFT).scale(scale_factor)
+        verifier_box = SurroundingRectangle(verifier_steps, buff=0.2, color=PURPLE_C, stroke_width=2)
+        verifier_title.next_to(verifier_box, UP, buff=0.1)
+        verifier_group = VGroup(verifier_box, verifier_title, verifier_steps)
+        verifier_group.next_to(prover_group, RIGHT, buff=1.5)
+
+        arrow_fri_ver = Arrow(prover_box.get_right(), verifier_box.get_left(), buff=0.1, stroke_width=2)
+        self.play(ShowCreation(arrow_fri_ver), FadeIn(verifier_group))
+
+        # Proof length
+        proof_note = VGroup(
+            Text("Proof length:", font_size=16),
+            Text("O(polylog(n))", font_size=18, color=GREEN_C)
+        ).arrange(RIGHT, buff=0.2)
+        proof_note.to_edge(DOWN, buff=0.5)
+        n_note = Text("n: Elements in the trace", font_size=14, color=GREY_A)
+        n_note.next_to(proof_note, DOWN, buff=0.15)
+        self.play(FadeIn(proof_note), FadeIn(n_note))
+
+        check = checkmark(scale=1.0)
+        check.next_to(verifier_box, RIGHT, buff=0.3)
+        self.play(FadeIn(check, scale=1.5))
         self.wait(2)
 
-        self.play(FadeOut(VGroup(title, cards, tagline)))
+        self.play(FadeOut(VGroup(
+            title, program, arrow_p_c, compiler, arrow_c_m, machine_code,
+            inputs, arrow_m_vm, arrow_i_vm, vm,
+            arrow_vm_prover, prover_group, arrow_fri_ver, verifier_group,
+            proof_note, n_note, check
+        )))

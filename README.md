@@ -1,103 +1,77 @@
 # zkVM Explainer Animation
 
-A ManimGL animation that explains how zero-knowledge virtual machines (zkVMs) work. Built for accessibility - focuses on verifiable computation concepts without requiring cryptography background.
+A ManimGL animation that explains how RISC-V zkVMs (zero-knowledge virtual machines) work. Focused on verifiable computation concepts for developers and crypto-curious audiences.
 
 ## What This Project Does
 
 This animation explains zkVMs through a 4-part narrative:
 
-1. **The Problem** - Why do we need to verify computation?
-2. **The Solution** - How zkVMs provide proofs of correct execution
-3. **Inside the zkVM** - What happens when code runs through a zkVM
-4. **Why It Matters** - Real-world applications
-
-Target audience: Developers, crypto-curious folks, anyone interested in verifiable computation.
+1. **Simplified Flow** - High-level overview: Public Inputs + Program -> zkVM -> Proof -> Verification
+2. **Function Abstraction** - Think of it as proving f(x) = y with pk/vk, prove(), verify()
+3. **Fibonacci Example** - Concrete example with public inputs a_0, a_1 and result a_k
+4. **Detailed Technical Flow** - Full pipeline: Compiler -> VM -> Prover (FRI) -> Verifier
 
 ---
 
 ## Narrative & Visual Design
 
-### Section 1: The Problem (~30 sec)
+### Scene 1: Simplified Flow
 
-**Goal**: Establish why verification matters
+**Goal**: Show the high-level zkVM pipeline
 
 **Visuals**:
-- Server runs a computation (input flows in, output flows out)
-- Question appears: "How do we TRUST this result?"
-- Two options: "Re-run it yourself" (crossed out - slow/expensive) vs "???"
-
-**Animation flow**:
-1. Fade in computation box with input/output arrows
-2. Question text appears above
-3. "Re-run" option appears, gets X'd out with "slow, expensive" label
-4. "???" teases the solution
+- Left: "Public Inputs" and "Program" stacked (blue boxes)
+- Center: "zkVM" (yellow, larger)
+- Right: "Proof" -> "Verification" (green/purple)
+- Checkmark on successful verification
 
 ---
 
-### Section 2: The Solution (~45 sec)
+### Scene 2: Function Abstraction
 
-**Goal**: Introduce the zkVM concept
+**Goal**: Conceptualize zkVM as proving f(x) = y
 
 **Visuals**:
-- Three-box flow diagram:
-  - Left: "Program + Input" (blue)
-  - Center: "zkVM" (yellow, larger)
-  - Right: "Proof + Output" (green)
-- Size comparison showing proof is tiny vs re-running
-- Verifier checks proof, checkmark appears
-
-**Animation flow**:
-1. Build flow diagram left-to-right with arrows
-2. Data flows through the zkVM
-3. Small proof emerges on the right
-4. Verifier icon appears, checks proof
-5. Checkmark + text: "Verify without re-executing"
+- Intro text about proving function correctness
+- 5-step process appearing one by one:
+  1. Define the function f (Rust Code)
+  2. Compile it to an ELF
+  3. Generate the proving key (pk) and verifying key (vk)
+  4. Generate the proof pi that f(x) = y using prove(pk, x, y)
+  5. Verify the proof pi using verify(vk, x, y, pi)
 
 ---
 
-### Section 3: Inside the zkVM (~60 sec)
+### Scene 3: Fibonacci Example
 
-**Goal**: Demystify what happens inside
+**Goal**: Concrete example with Fibonacci sequence
 
 **Visuals**:
-- Zoomed view of the zkVM box
-- Pseudocode block:
-  ```
-  x = 5
-  y = x * 2
-  z = y + 3
-  return z  // 13
-  ```
-- Execution trace table showing variable states at each step
-- Abstract "Cryptographic Proof Generator" box
-
-**Animation flow**:
-1. Zoom into zkVM
-2. Pseudocode appears on the left
-3. Line-by-line execution:
-   - Highlight `x = 5`, trace shows x=5
-   - Highlight `y = x * 2`, trace shows y=10
-   - Highlight `z = y + 3`, trace shows z=13
-   - Highlight `return z`, output shown
-4. Trace table transforms/compresses into small "Proof" box
-5. Text: "Every step recorded, compressed into proof"
+- Public Inputs box with a_0 (first element) and a_1 (second element)
+- Yellow computation box with formula: a_{n+2} = a_{n+1} + a_n
+- Result box with a_k (k-th element output)
+- Arrows showing data flow between boxes
 
 ---
 
-### Section 4: Why It Matters (~30 sec)
+### Scene 4: Detailed Technical Flow
 
-**Goal**: Concrete applications
+**Goal**: Show the full technical pipeline
 
 **Visuals**:
-- Three use case cards appearing:
-  - "Scale Blockchains" - verify 1000 transactions with 1 proof
-  - "Trustless Cloud" - outsource computation you can verify
-  - "Verifiable AI" - prove a model ran correctly
-
-**Animation flow**:
-1. Cards fade in one by one
-2. Brief pause on each
-3. Final tagline: "Prove computation. Trust results."
+- Top row: Program (Rust) -> Compiler -> Machine code
+- Inputs box feeding into VM
+- VM (computes trace) connected to Prover section
+- Prover box containing:
+  - Row 1: Interpolation -> Extension -> LDE
+  - Row 2: Polynomial Constraints -> CP -> LDE -> CP -> FRI
+- Verifier box with steps:
+  - Receive commitments
+  - Query
+  - Receive elements & auth paths
+  - Check with authentication path
+  - Compute verification
+- Proof length note: O(polylog(n)) where n = elements in trace
 
 ---
 
@@ -107,11 +81,11 @@ Target audience: Developers, crypto-curious folks, anyone interested in verifiab
 
 | Concept | Color | Use |
 |---------|-------|-----|
-| Input/Program | BLUE_C (#58C4DD) | Program boxes, input data |
-| zkVM/Execution | YELLOW_C (#FFFF00) | zkVM box, execution highlights |
-| Proof/Output | GREEN_C (#83C167) | Proof boxes, success indicators |
-| Verifier | PURPLE_C (#9A72AC) | Verifier icon |
-| Backgrounds | Darker variants | BLUE_E, YELLOW_E, etc. |
+| Input/Program | BLUE_E | Program boxes, public inputs |
+| zkVM/Execution | YELLOW_E | zkVM, VM, prover components |
+| Proof/Output | GREEN_E | Proof boxes, FRI, success indicators |
+| Verifier | PURPLE_E | Verifier box |
+| Neutral | GREY_D | Compiler, machine code |
 
 ### File Structure
 
@@ -127,18 +101,16 @@ zkvm-explainer/
 ### Key Components (components.py)
 
 - `labeled_box(text, color)` - Rectangle with centered label
-- `flow_diagram(*labels)` - Horizontal boxes with arrows
-- `code_block(lines)` - Styled pseudocode display
-- `trace_table(headers, rows)` - Execution trace visualization
-- `use_case_card(title, description)` - Application cards
+- `code_block(lines)` - Styled code display
+- `checkmark()` / `cross_mark()` - Status indicators
 
 ### Scenes (scenes.py)
 
-- `ProblemScene` - Section 1
-- `SolutionScene` - Section 2
-- `InsideScene` - Section 3
-- `ApplicationsScene` - Section 4
-- `FullExplainer` - All sections combined
+- `SimplifiedFlowScene` - Scene 1: High-level pipeline
+- `FunctionAbstractionScene` - Scene 2: f(x) = y concept
+- `FibonacciExampleScene` - Scene 3: Concrete example
+- `DetailedFlowScene` - Scene 4: Technical deep dive
+- `FullExplainer` - All scenes combined
 
 ---
 
@@ -163,22 +135,29 @@ pip install -r requirements.txt
 
 ### Running
 
+**Note**: If you encounter `staticmethod` errors with pip-installed manimgl, use the local manim project:
+
 ```sh
-# Preview individual scenes (opens interactive window)
-manimgl scenes.py ProblemScene
-manimgl scenes.py SolutionScene
-manimgl scenes.py InsideScene
-manimgl scenes.py ApplicationsScene
+# Using local manim (recommended if you have the 3b1b/manim repo):
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py SimplifiedFlowScene
+
+# Preview individual scenes
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py SimplifiedFlowScene
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py FunctionAbstractionScene
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py FibonacciExampleScene
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py DetailedFlowScene
 
 # Preview full animation
-manimgl scenes.py FullExplainer
+PYTHONPATH=/path/to/manim python3 -m manimlib scenes.py FullExplainer
 
 # Render to video file
-manimgl -w scenes.py FullExplainer
-
-# Render and open result
-manimgl -o scenes.py FullExplainer
+PYTHONPATH=/path/to/manim python3 -m manimlib -w scenes.py FullExplainer
 ```
+
+### Keyboard Controls (in preview window)
+
+- `d`, `f`, `z` - Interact with scene
+- `command + q` or `esc` - Quit
 
 ### Useful Flags
 
@@ -187,18 +166,6 @@ manimgl -o scenes.py FullExplainer
 - `-s` - Skip to final frame
 - `-n 3` - Skip to animation #3
 - `-f` - Fullscreen preview
-
----
-
-## Contributing
-
-Feel free to:
-- Adjust timing/pacing
-- Improve visual design
-- Add more detailed explanations
-- Create alternative versions for different audiences
-
-The modular scene structure makes it easy to modify individual sections.
 
 ---
 
